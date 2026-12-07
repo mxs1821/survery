@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>“明码”还是“迷宫”？——价格展示方式调查</title>
+<style>
+  :root{
+    --brand:#1f7ae0; --brand-2:#0d5cbd; --bg:#eef1f6; --card:#fff;
+    --txt:#1c2330; --muted:#7b8595; --line:#e3e8ef; --ok:#12a06a; --warn:#e08600;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+       font-size:15px;line-height:1.65}
+  .wrap{max-width:520px;margin:0 auto;background:var(--card);min-height:100vh;
+        display:flex;flex-direction:column;box-shadow:0 0 24px rgba(20,30,50,.08)}
+  header{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;
+         padding:10px 14px 8px}
+  .htop{display:flex;align-items:center;gap:8px;font-size:13px;opacity:.95}
+  .badge{background:rgba(255,255,255,.18);border-radius:20px;padding:1px 8px;font-size:11px}
+  h1{font-size:16px;margin:2px 0 6px;font-weight:600;letter-spacing:.2px}
+  .bar{height:4px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:#ffd166;transition:width .25s}
+  main{flex:1;padding:14px 14px 96px}
+  .q{margin:0 0 18px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+  .q:last-child{border-bottom:0}
+  .qt{display:flex;gap:6px;margin-bottom:8px}
+  .no{color:var(--brand);font-weight:700;flex:0 0 auto}
+  .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;
+       padding:0 4px;margin-left:4px;height:18px;line-height:17px;display:inline-block;vertical-align:2px}
+  .tag.opt{color:var(--warn);border-color:#f0d9b0}
+  .opts{display:flex;flex-direction:column;gap:7px}
+  .opt{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:10px;
+       padding:9px 11px;cursor:pointer;transition:.15s;background:#fcfdff}
+  .opt:hover{border-color:#bcd4f5}
+  .opt.sel{border-color:var(--brand);background:#f2f7ff}
+  .dot{width:17px;height:17px;border:1.7px solid #c2cbd8;border-radius:50%;flex:0 0 auto;margin-top:2px;
+       display:flex;align-items:center;justify-content:center;background:#fff}
+  .opt.sel .dot{border-color:var(--brand)}
+  .opt.sel .dot::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--brand)}
+  .opt.sq .dot{border-radius:4px}
+  .opt.sel.sq .dot::after{border-radius:2px}
+  .scale{display:flex;gap:4px;margin-top:2px}
+  .scale .opt{flex:1;justify-content:center;text-align:center;padding:9px 2px;font-size:12px;flex-direction:column;gap:4px}
+  .scale .opt .dot{margin:0}
+  .matrix{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .mrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid var(--line)}
+  .mrow:first-child{border-top:0;background:#f7f9fc;font-size:12px;color:var(--muted)}
+  .mrow .lab{flex:1;font-size:13.5px}
+  .mrow .cells{display:flex;gap:2px;flex:0 0 auto}
+  .cell{width:27px;height:27px;border-radius:50%;border:1.6px solid #cbd4e0;display:flex;
+        align-items:center;justify-content:center;font-size:11px;color:#8b95a5;cursor:pointer;background:#fff}
+  .cell.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;
+        padding:10px 11px;font:inherit;background:#fcfdff;resize:vertical;min-height:64px}
+  textarea:focus,input:focus{outline:none;border-color:var(--brand);background:#fff}
+  .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+  footer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);
+         padding:10px 14px;display:flex;gap:10px;align-items:center}
+  footer .meta{font-size:12px;color:var(--muted);flex:1}
+  button{font:inherit;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;font-weight:600}
+  .primary{background:var(--brand);color:#fff}
+  .primary:active{background:var(--brand-2)}
+  .ghost{background:#f0f3f8;color:#4a5567}
+  .err{color:#d64545;font-size:13px;margin-right:auto}
+  /* 情景模拟页 */
+  .shop{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;
+        box-shadow:0 4px 16px rgba(20,40,80,.06);margin-bottom:10px}
+  .shop .top{display:flex;align-items:center;gap:8px;padding:8px 11px;background:#f5f7fb;
+             font-size:11.5px;color:#5c6678;border-bottom:1px solid var(--line)}
+  .shop .top .flag{background:#eaf2ff;color:#1f6fd0;border-radius:3px;padding:0 5px}
+  .shop .hero{display:flex;gap:10px;padding:11px}
+  .thumb{width:74px;height:74px;border-radius:10px;background:linear-gradient(145deg,#eef2f8,#dfe6f1);
+         display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .thumb svg{width:44px;height:44px;opacity:.55}
+  .hero .info{flex:1;min-width:0}
+  .pname{font-size:13.5px;font-weight:600;line-height:1.4}
+  .psub{font-size:11px;color:var(--muted);margin-top:2px}
+  .price{margin-top:6px;font-family:ui-monospace,Menlo,monospace}
+  .price .now{font-size:22px;font-weight:700;color:#e5342a}
+  .price .cur{font-size:12px;color:#e5342a;margin-right:2px}
+  .price .fx{font-size:11px;color:#1f6fd0;margin-top:3px;font-family:inherit}
+  .rule{border-top:1px dashed var(--line);padding:9px 11px;font-size:12.5px;color:#3c4657;background:#fcfdff}
+  .rule .k{display:inline-block;background:#fff2e8;color:#d1690a;border-radius:3px;padding:0 5px;font-size:11px;margin-right:5px}
+  .final{border-top:1px solid var(--line);padding:9px 11px;font-size:13px;display:flex;align-items:baseline;gap:8px}
+  .final .lab{color:var(--muted);font-size:12px}
+  .final .v{font-size:19px;font-weight:700;color:#e5342a;font-family:ui-monospace,Menlo,monospace}
+  .final .save{font-size:11px;color:#12a06a;background:#e9f8f1;border-radius:3px;padding:1px 6px}
+  .final .none{color:#8b95a5;font-size:12.5px}
+  .done{text-align:center;padding:46px 18px}
+  .done .ico{width:64px;height:64px;border-radius:50%;background:#e9f8f1;color:#12a06a;
+             font-size:34px;line-height:64px;margin:0 auto 14px}
+  .intro{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13.5px;color:#3c4657}
+  .switcher{display:flex;background:rgba(255,255,255,.16);border-radius:8px;padding:2px;margin-left:auto}
+  .switcher span{padding:2px 9px;border-radius:6px;font-size:12px;cursor:pointer;opacity:.75}
+  .switcher span.on{background:#fff;color:var(--brand);opacity:1;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="htop">
+      <span class="badge">正式版</span>
+      <span id="pageLabel">第 1 / 11 页</span>
+      <span class="switcher">
+        <span id="zhBtn" class="on" onclick="setLang('zh')">中文</span>
+        <span id="enBtn" onclick="setLang('en')">EN</span>
+      </span>
+    </div>
+    <h1 id="title">“明码”还是“迷宫”？——价格展示方式对青年网购意愿的影响</h1>
+    <div class="bar"><i id="bar"></i></div>
+  </header>
+  <main id="main"></main>
+  <footer>
+    <span class="meta" id="meta"></span>
+    <button class="ghost" id="prevBtn" onclick="go(-1)">上一页</button>
+    <button class="primary" id="nextBtn" onclick="go(1)">下一页</button>
+  </footer>
+</div>
+
+<script>
+const CFG = {
+  owner : 'mxs1821',          // ← 你的 GitHub 用户名
+  repo  : 'survey',           // ← 仓库名
+  token : '',                 // ← 把令牌粘到这里（以 github_pat_ 开头）
+  labels: ['response']
+};
+const S = {lang:'zh', page:0, ans:{}};
+const SUB = {sending:false, ok:false, err:''};
+
+/* ---------- 文案 ---------- */
+const T = {
+  zh: {
+    title:'“明码”还是“迷宫”？——价格展示方式对青年网购意愿的影响',
+    intro:'同学你好！我们正在参加市场调查与分析大赛，想了解大家网购时怎么看价格。问卷约 10—11 分钟，答案没有对错，按真实想法填就好。问卷匿名，数据只用于统计分析。',
+    introNote:'说明：本问卷中的商品页面均为同一款无线耳机、同样的优惠力度，只是价格的写法不同。请每个页面单独判断。',
+    prev:'上一页', next:'下一页', submit:'提交问卷',
+    required:'还有题目没有作答', optional:'选填',
+    done:'提交成功', doneSub:'感谢您的参与！本页面为预览版，不会收集任何数据。',
+    page:'第 {n} / {m} 页',
+    scale:['完全不同意','不太同意','一般','比较同意','完全同意'],
+    matrixHead:'请根据刚才看到的那一页作答',
+    sOpen:'如果平台只能改一处，您最希望改哪里？',
+    notSure:'这一页没有直接写到手价，需要自己算'
+  },
+  en: {
+    title:'Clear Price or Confusing Price? — How price display affects purchase intention',
+    intro:'Hi! We are taking part in a market research competition and would like to know how you read prices when shopping online. About 10–11 minutes. There are no right or wrong answers. Anonymous; data used for statistical analysis only.',
+    introNote:'Note: all product pages show the same pair of earbuds with the same discount — only the way the price is written differs. Please judge each page on its own.',
+    prev:'Back', next:'Next', submit:'Submit',
+    required:'Some questions are unanswered', optional:'optional',
+    done:'Submitted', doneSub:'Thank you! This is a preview page and collects no data.',
+    page:'Page {n} / {m}',
+    scale:['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'],
+    matrixHead:'Please answer based on the page you just saw',
+    sOpen:'If the platform could change only one thing, what would you change?',
+    notSure:'This page does not show the final price; you have to work it out'
+  }
+};
+const t = k => T[S.lang][k];
+
+/* ---------- 情景数据 ---------- */
+const SCEN = [
+  { id:'S1', nameZh:'无线降噪耳机', nameEn:'Wireless noise-cancelling earbuds',
+    shopZh:'海外旗舰店 · 美元标价', shopEn:'Overseas flagship store · USD',
+    cur:'USD', price:'220', fx:'', ruleZh:'原价 USD 220，直降 USD 40',
+    ruleEn:'List price USD 220, direct discount USD 40',
+    finalZh:'', finalEn:'', save:'' },
+  { id:'S5', nameZh:'无线降噪耳机', nameEn:'Wireless noise-cancelling earbuds',
+    shopZh:'海外旗舰店 · 美元标价', shopEn:'Overseas flagship store · USD',
+    cur:'USD', price:'220', fx:'实时汇率 1 USD ≈ 7.27 CNY，约合 ¥1599',
+    ruleZh:'原价 USD 220，满 USD 200 减 USD 40（购物车中另有一件同店商品）',
+    ruleEn:'List price USD 220; USD 40 off when spending USD 200 (another item from the same store is in your cart)',
+    finalZh:'已满足门槛，券后到手 USD 180', finalEn:'Threshold met — final price USD 180', save:'' },
+  { id:'S9', nameZh:'无线降噪耳机', nameEn:'Wireless noise-cancelling earbuds',
+    shopZh:'海外旗舰店 · 美元标价', shopEn:'Overseas flagship store · USD',
+    cur:'USD', price:'220', fx:'实时汇率 1 USD ≈ 7.27 CNY，约合 ¥1599',
+    ruleZh:'定金 USD 5 抵 USD 15 ＋ 店铺券 USD 15 ＋ 平台券 USD 10，合计减 USD 40',
+    ruleEn:'Deposit USD 5 worth USD 15 + store coupon USD 15 + platform coupon USD 10 = USD 40 off',
+    finalZh:'券后到手 USD 180', finalEn:'Final price USD 180', save:'USD 40' }
+];
+
+/* ---------- 题目 ---------- */
+const Q = [];
+const add = o => { Q[o.id] = o; return o; };
+
+add({id:1, page:0, type:'single', req:true,
+  zh:'请选择语言', en:'Please choose your language',
+  opts:[['zh','中文'],['en','English']]});
+
+add({id:2, page:1, type:'single', req:true,
+  zh:'您的身份是', en:'Your identity',
+  opts:[
+    ['a','中国高校在读本科生／研究生','Chinese university student'],
+    ['b','在华就读的外国留学生','International student in China'],
+    ['c','其他','Other']]});
+
+add({id:3, page:1, type:'single', req:true,
+  zh:'过去 12 个月，您是否在中国主流电商平台（淘宝／京东／拼多多等）买过东西？',
+  en:'In the past 12 months, have you bought anything on a major Chinese e-commerce platform?',
+  opts:[['a','是','Yes'],['b','否','No']]});
+
+add({id:4, page:1, type:'single', req:true, scale:true,
+  zh:'这道题请选择“比较同意”，以确认您在认真作答。',
+  en:'For this item please choose “Somewhat agree” to confirm you are reading carefully.',
+  opts:[0,1,2,3,4]});
+
+/* 三个情景：每个 3 项评分 + 检验 */
+const RATE = [
+  {zh:'这个页面让我很容易看懂最终要付多少钱', en:'This page makes it easy to tell how much I would finally pay'},
+  {zh:'这个价格让我觉得划算', en:'This price feels like a good deal to me'},
+  {zh:'我愿意购买这款耳机', en:'I would be willing to buy these earbuds'}
+];
+const base = [5,11,16];
+base.forEach((start,k)=>{
+  RATE.forEach((r,j)=>{
+    add({id:start+j, page:2+k, type:'single', req:true, scale:true,
+         zh:r.zh, en:r.en, opts:[0,1,2,3,4]});
+  });
+});
+add({id:8, page:2, type:'single', req:true,
+  zh:'页面标价使用的货币是', en:'The currency used on this page is',
+  opts:[['a','人民币','CNY'],['b','美元','USD'],['c','其他外币','Other currency'],['d','没注意','Did not notice']]});
+add({id:9, page:2, type:'single', req:true,
+  zh:'这个优惠需要跨店凑单吗', en:'Does this discount require spending across stores?',
+  opts:[['a','需要','Yes'],['b','不需要','No'],['c','看不出','Cannot tell']]});
+add({id:10, page:2, type:'single', req:true,
+  zh:'页面直接给出了最终到手价吗', en:'Does the page show the final price directly?',
+  opts:[['a','给了，还标明了省多少','Yes, with the amount saved'],['b','给了，但没标省多少','Yes, without the amount saved'],['c','没给，要自己算','No, you have to work it out']]});
+add({id:14, page:3, type:'single', req:true,
+  zh:'这个优惠需要跨店凑单吗', en:'Does this discount require spending across stores?',
+  opts:[['a','需要','Yes'],['b','不需要','No'],['c','看不出','Cannot tell']]});
+add({id:15, page:3, type:'single', req:true,
+  zh:'页面直接给出了最终到手价吗', en:'Does the page show the final price directly?',
+  opts:[['a','给了，还标明了省多少','Yes, with the amount saved'],['b','给了，但没标省多少','Yes, without the amount saved'],['c','没给，要自己算','No, you have to work it out']]});
+add({id:19, page:4, type:'single', req:true,
+  zh:'这个优惠需要跨店凑单吗', en:'Does this discount require spending across stores?',
+  opts:[['a','需要','Yes'],['b','不需要','No'],['c','看不出','Cannot tell']]});
+add({id:20, page:4, type:'single', req:true,
+  zh:'页面直接给出了最终到手价吗', en:'Does the page show the final price directly?',
+  opts:[['a','给了，还标明了省多少','Yes, with the amount saved'],['b','给了，但没标省多少','Yes, without the amount saved'],['c','没给，要自己算','No, you have to work it out']]});
+
+/* 量表 */
+const MA = [
+  [21,'这个优惠让我觉得占了便宜','This discount makes me feel I am getting a bargain',1],
+  [22,'想到能省下这笔钱，我心里是舒服的','I feel good about the money I save here',1],
+  [23,'和原价相比，这个价格值得买','Compared with the original price, this is worth buying',1],
+  [24,'整体来说，这笔交易对我是划算的','Overall, this deal is worth it for me',1],
+  [25,'买这款耳机会超出我为这类消费定的预算','Buying these earbuds would exceed the budget I set',0],
+  [26,'这个价格在我的可接受范围内','This price falls within what I can accept',0],
+  [27,'如果错过这个优惠，我会觉得可惜','I would regret missing this discount',0],
+  [28,'同样的东西多花了钱，会让我很难受','Paying more for the same item would bother me',0]
+];
+const CL = [
+  [29,'我需要花不少力气才能弄明白最终要付多少钱','It takes real effort to work out what I would finally pay',1],
+  [30,'这个页面的价格信息让我觉得有点乱','The price information on this page feels messy',1],
+  [31,'我很快就看懂了价格','I understood the price quickly',1],
+  [32,'计算这个优惠对我来说不难','Working out this discount is easy for me',1],
+  [33,'看这个页面让我觉得累','Looking at this page makes me tired',0],
+  [34,'比较几次之后，我就不想再算了','After a few comparisons I stop calculating',0],
+  [35,'看到这样的价格展示，我有过直接放弃的念头','With this kind of display I have thought about giving up',0],
+  [36,'如果太麻烦，我宁愿换个商品买','If it is too much trouble, I would rather buy something else',0]
+];
+const PI = [
+  [37,'整体来看，我愿意购买这款耳机','Overall, I would be willing to buy these earbuds',1],
+  [38,'我大概率会把它加入购物车','I would probably add it to my cart',1],
+  [39,'如果要买耳机，我会考虑这个商品','If I were buying earbuds, I would consider this product',1],
+  [40,'我会先把它放进购物车，再慢慢考虑','I would add it to my cart and think about it later',0],
+  [42,'如果这次买得满意，我以后还会回这家店买','If satisfied, I would come back to this store',0],
+  [43,'我愿意把这家店推荐给要买同类商品的人','I would recommend this store to others',0]
+];
+MA.forEach(r=>add({id:r[0], page:5, type:'single', req:!!r[3], scale:true, zh:r[1], en:r[2], opts:[0,1,2,3,4]}));
+CL.forEach(r=>add({id:r[0], page:6, type:'single', req:!!r[3], scale:true, zh:r[1], en:r[2], opts:[0,1,2,3,4]}));
+PI.forEach(r=>add({id:r[0], page:7, type:'single', req:!!r[3], scale:true, zh:r[1], en:r[2], opts:[0,1,2,3,4]}));
+add({id:41, page:7, type:'text', req:false, line:true,
+  zh:'如果由您来定，最多愿意为它付多少钱？（元，填大致数即可，可跳过）',
+  en:'If it were up to you, what is the most you would pay? (CNY, rough number, optional)'});
+
+/* 背景 */
+add({id:44, page:8, type:'single', req:true, when:[2,['b']],
+  zh:'您的母国货币是（仅留学生作答）', en:'Your home currency (international students only)',
+  opts:[['usd','美元 USD','USD'],['eur','欧元 EUR','EUR'],['rub','卢布 RUB','RUB'],['krw','韩元 KRW','KRW'],['jpy','日元 JPY','JPY'],['thb','泰铢 THB','THB'],['oth','其他','Other']]});
+add({id:45, page:8, type:'single', req:true, scale:true,
+  zh:'您的英文（或中文）整体水平', en:'Your overall English (or Chinese) proficiency', opts:[0,1,2,3,4]});
+add({id:46, page:8, type:'single', req:true,
+  zh:'您平均每月在中国电商平台网购几次', en:'How often do you shop on Chinese platforms per month',
+  opts:[['a','几乎不买','Almost never'],['b','1—2 次','1–2 times'],['c','3—5 次','3–5 times'],['d','6—10 次','6–10 times'],['e','10 次以上','More than 10 times']]});
+add({id:47, page:8, type:'single', req:true, scale:true,
+  zh:'买东西前，我通常会比较几家的价格', en:'Before buying, I usually compare prices across shops', opts:[0,1,2,3,4]});
+add({id:48, page:8, type:'single', req:true, scale:true,
+  zh:'我对自己的心算能力有信心', en:'I am confident in my mental calculation', opts:[0,1,2,3,4]});
+add({id:49, page:8, type:'single', req:true,
+  zh:'最近半年，您在网上买得最多的是哪一类', en:'Which category have you bought most online in the past six months',
+  opts:[['a','数码电子','Electronics'],['b','服饰鞋包','Clothing and shoes'],['c','美妆个护','Beauty and personal care'],
+        ['d','食品生鲜','Food'],['e','家居日用','Home and daily goods'],['f','图书文具','Books and stationery'],['g','其他','Other']]});
+
+/* 改进方向 + 联动开放 */
+add({id:50, page:9, type:'multi', req:true,
+  zh:'您最希望电商平台在哪些方面改进？（可多选）', en:'Where would you most like platforms to improve? (multiple choice)',
+  opts:[['cur','标价与汇率','Currency and exchange rate'],['rule','优惠规则','Discount rules'],
+        ['final','到手价与结算','Final price and checkout'],['none','没有特别想说的','Nothing in particular']]});
+add({id:53, page:9, type:'text', req:false, dep:['cur'],
+  zh:'关于标价和汇率，您希望平台怎么改？（一句话即可）',
+  en:'About the currency and exchange rate, what should platforms change? (one sentence)'});
+add({id:54, page:9, type:'text', req:false, dep:['rule'],
+  zh:'关于优惠规则，您遇到过最麻烦的是什么？希望怎么简化？',
+  en:'About discount rules, what was the most annoying part? How would you simplify it?'});
+add({id:55, page:9, type:'text', req:false, dep:['final'],
+  zh:'关于到手价，您希望页面怎么显示最终要付的钱？',
+  en:'About the final price, how would you like the page to show what you actually pay?'});
+
+/* 归因 */
+add({id:51, page:10, type:'multi', req:true,
+  zh:'您觉得平台为什么把价格写成现在这样？（可多选）', en:'Why do you think platforms present prices this way? (multiple choice)',
+  opts:[['a','价格是商家自己填的，平台管不到','Sellers write the prices; platforms cannot control it'],
+        ['b','这样写能让人多凑单、多买','It encourages add-ons and bigger orders'],
+        ['c','平台没太在意这件事','Platforms have not paid much attention'],
+        ['d','平台怕改了影响销量','Platforms worry it would hurt sales'],
+        ['e','说不清','Hard to say']]});
+add({id:52, page:10, type:'multi', req:true,
+  zh:'如果平台把到手价直接写清楚，您觉得它会有什么顾虑？（可多选）',
+  en:'If platforms showed the final price clearly, what might they worry about? (multiple choice)',
+  opts:[['a','客单价会下降','Average order value would drop'],['b','商家不接受','Sellers would object'],
+        ['c','没什么顾虑','Nothing much'],['d','说不清','Hard to say']]});
+
+const PAGES = 11;
+
+/* ---------- 渲染 ---------- */
+function val(id){ return S.ans[id]; }
+function setVal(id, v){ S.ans[id] = v; }
+const Lg = (zh, en) => S.lang === 'zh' ? zh : en;
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderScenario(idx){
+  const s = SCEN[idx];
+  const head = Lg(s.shopZh, s.shopEn);
+  const name = Lg(s.nameZh, s.nameEn);
+  const rule = Lg(s.ruleZh, s.ruleEn);
+  const fin  = Lg(s.finalZh, s.finalEn);
+  const fx   = s.fx ? `<div class="fx">${esc(s.fx)}</div>` : '';
+  const finalBox = fin
+    ? `<div class="final"><span class="lab">${Lg('到手价','Final price')}</span>
+         <span class="v">${s.cur} 180</span>
+         ${s.save ? `<span class="save">${Lg('共省','save')} ${s.save}</span>`:''}</div>`
+    : `<div class="final"><span class="lab">${Lg('到手价','Final price')}</span>
+         <span class="none">${t('notSure')}</span></div>`;
+  return `<div class="shop">
+    <div class="top"><span class="flag">${esc(head)}</span></div>
+    <div class="hero">
+      <div class="thumb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8fa0b8" stroke-width="1.4">
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
+          <rect x="2.6" y="13.4" width="3.6" height="6.2" rx="1.6"/>
+          <rect x="17.8" y="13.4" width="3.6" height="6.2" rx="1.6"/>
+        </svg>
+      </div>
+      <div class="info">
+        <div class="pname">${esc(name)}</div>
+        <div class="psub">${Lg('标准版 · 白色','Standard · White')}</div>
+        <div class="price"><span class="cur">${s.cur}</span><span class="now">${s.price}</span>${fx}</div>
+      </div>
+    </div>
+    <div class="rule"><span class="k">${Lg('优惠','Offer')}</span>${esc(rule)}</div>
+    ${finalBox}
+  </div>`;
+}
+
+function renderScaleRow(q){
+  const cur = val(q.id);
+  const labels = T[S.lang].scale;
+  return `<div class="scale">` + labels.map((lab,i)=>
+    `<div class="opt ${cur===i?'sel':''}" onclick="pick(${q.id},${i})">
+       <span class="dot"></span><span>${esc(lab)}</span></div>`).join('') + `</div>`;
+}
+
+function renderQ(q){
+  const req = q.req ? '' : `<span class="tag opt">${t('optional')}</span>`;
+  let body = '';
+  if (q.type === 'single'){
+    if (q.scale) body = renderScaleRow(q);
+    else {
+      const cur = val(q.id);
+      body = `<div class="opts">` + q.opts.map(([k,zh,en])=>{
+        const lab = Lg(zh, en || zh);
+        return `<div class="opt ${cur===k?'sel':''}" onclick="pick(${q.id},'${k}')">
+          <span class="dot"></span><span>${esc(lab)}</span></div>`;
+      }).join('') + `</div>`;
+    }
+  } else if (q.type === 'multi'){
+    const cur = val(q.id) || [];
+    body = `<div class="opts">` + q.opts.map(([k,zh,en])=>{
+      const on = cur.includes(k);
+      return `<div class="opt sq ${on?'sel':''}" onclick="toggle(${q.id},'${k}')">
+        <span class="dot"></span><span>${esc(Lg(zh,en||zh))}</span></div>`;
+    }).join('') + `</div>`;
+  } else if (q.type === 'text'){
+    if (q.line){
+      body = `<input type="text" inputmode="numeric" oninput="setVal(${q.id}, this.value)"
+                placeholder="${Lg('不填可跳过','optional')}" value="${esc(val(q.id)||'')}">`;
+    } else {
+      body = `<textarea oninput="setVal(${q.id}, this.value)" placeholder="${Lg('可跳过','optional')}">${esc(val(q.id)||'')}</textarea>`;
+    }
+  }
+  return `<div class="q">
+    <div class="qt"><span class="no">${q.id}.</span>
+      <span>${esc(Lg(q.zh,q.en))}${req}</span></div>
+    ${body}
+  </div>`;
+}
+
+function pageQuestions(p){
+  return Object.values(Q).filter(q=>q.page===p).filter(q=>{
+    if (q.when){
+      const [wid, vals] = q.when;
+      if (!vals.includes(val(wid))) return false;
+    }
+    if (!q.dep) return true;
+    const picks = val(50) || [];
+    return q.dep.some(d=>picks.includes(d));
+  }).sort((a,b)=>a.id-b.id);
+}
+
+function render(){
+  const p = S.page;
+  const main = document.getElementById('main');
+  const shown = Math.min(p+1, PAGES);
+  document.getElementById('pageLabel').textContent =
+    t('page').replace('{n}', shown).replace('{m}', PAGES);
+  document.getElementById('bar').style.width = (p >= PAGES ? 100 : (p/(PAGES-1)*100)).toFixed(1)+'%';
+  document.getElementById('prevBtn').style.display = p===0 ? 'none' : 'inline-block';
+  document.getElementById('nextBtn').textContent = p===PAGES-1 ? t('submit') : t('next');
+  document.getElementById('meta').textContent = '';
+  document.getElementById('title').textContent = t('title');
+
+  if (p === 11){ main.innerHTML = donePage(); return; }
+  let html = '';
+  if (p === 0){
+    html += `<div class="intro">${esc(t('intro'))}</div>`;
+  }
+  if (p >= 2 && p <= 4){
+    html += renderScenario(p-2);
+  }
+  pageQuestions(p).forEach(q => { html += renderQ(q); });
+  main.innerHTML = html;
+  window.scrollTo(0,0);
+}
+
+function donePage(){
+  if (SUB.sending){
+    return `<div class="done"><div class="ico" style="background:#eef3fb;color:#1f7ae0">…</div>
+      <h3 style="margin:0 0 6px">正在提交</h3>
+      <p style="color:#7b8595;font-size:13.5px">请稍候，不要关闭页面</p></div>`;
+  }
+  if (SUB.err === 'NO_TOKEN'){
+    return `<div class="done"><div class="ico" style="background:#fff7e6;color:#e08600">!</div>
+      <h3 style="margin:0 0 6px">尚未配置提交地址</h3>
+      <p style="color:#7b8595;font-size:13.5px">请在页面源码里填入 GitHub 令牌，或联系队长</p></div>`;
+  }
+  if (SUB.err){
+    return `<div class="done"><div class="ico" style="background:#fdecec;color:#d64545">×</div>
+      <h3 style="margin:0 0 6px">提交失败</h3>
+      <p style="color:#7b8595;font-size:13.5px">${SUB.err}<br>请截图发给队长</p></div>`;
+  }
+  if (SUB.ok){
+    return `<div class="done"><div class="ico">✓</div>
+      <h3 style="margin:0 0 6px">提交成功</h3>
+      <p style="color:#7b8595;font-size:13.5px">感谢您的参与！答卷已记录。</p></div>`;
+  }
+  return `<div class="done"><div class="ico">✓</div>
+    <h3 style="margin:0 0 6px">${t('done')}</h3>
+    <p style="color:#7b8595;font-size:13.5px">${t('doneSub')}</p></div>`;
+}
+
+
+function collect(){
+  const out = {t: new Date().toISOString(), lang: S.lang, a: {}};
+  Object.values(Q).forEach(q=>{
+    const v = S.ans[q.id];
+    if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) return;
+    out.a[q.id] = v;
+  });
+  return out;
+}
+
+async function submitAll(){
+  SUB.sending = true; SUB.err = ''; render();
+  const payload = collect();
+  const body = '```json\n' + JSON.stringify(payload, null, 1) + '\n```';
+
+  if (!CFG.token){
+    SUB.sending = false; SUB.ok = false;
+    SUB.err = 'NO_TOKEN';
+    render(); return;
+  }
+  try{
+    const res = await fetch(`https://api.github.com/repos/${CFG.owner}/${CFG.repo}/issues`, {
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer ' + CFG.token,
+        'Accept':'application/vnd.github+json',
+        'Content-Type':'application/json'
+      },
+      body: JSON.stringify({
+        title: '[答卷] ' + payload.t.replace('T',' ').slice(0,19),
+        body: body,
+        labels: CFG.labels
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    SUB.ok = true;
+  }catch(e){
+    SUB.err = String(e.message || e);
+  }
+  SUB.sending = false;
+  S.page = 11;
+  render();
+}
+
+function pick(id, v){ setVal(id, v); render(); }
+function toggle(id, k){
+  const cur = val(id) || [];
+  const i = cur.indexOf(k);
+  if (i >= 0) cur.splice(i,1); else cur.push(k);
+  setVal(id, cur.slice());
+  render();
+}
+
+function go(d){
+  if (d > 0){
+    const miss = pageQuestions(S.page).filter(q=>q.req && (val(q.id)===undefined || val(q.id)==='' || (Array.isArray(val(q.id))&&!val(q.id).length)));
+    if (miss.length){
+      document.getElementById('meta').innerHTML = `<span class="err">${t('required')}</span>`;
+      return;
+    }
+  }
+  if (S.page === PAGES-1 && d > 0){ submitAll(); return; }
+  S.page = Math.max(0, Math.min(PAGES, S.page + d));
+  render();
+}
+
+function setLang(l){
+  S.lang = l;
+  document.getElementById('zhBtn').className = l==='zh' ? 'on' : '';
+  document.getElementById('enBtn').className = l==='en' ? 'on' : '';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
