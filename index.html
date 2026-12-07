@@ -171,7 +171,7 @@ const SCEN = [
     cur:'USD', price:'220', fx:'实时汇率 1 USD ≈ 7.27 CNY，约合 ¥1599',
     ruleZh:'定金 USD 5 抵 USD 15 ＋ 店铺券 USD 15 ＋ 平台券 USD 10，合计减 USD 40',
     ruleEn:'Deposit USD 5 worth USD 15 + store coupon USD 15 + platform coupon USD 10 = USD 40 off',
-    finalZh:'券后到手 USD 180，共省 USD 40', finalEn:'Final price USD 180, you save USD 40', save:'USD 40' }
+    finalZh:'券后到手 USD 180', finalEn:'Final price USD 180', save:'USD 40' }
 ];
 
 /* ---------- 题目 ---------- */
@@ -206,10 +206,11 @@ const RATE = [
   {zh:'我愿意购买这款耳机', en:'I would be willing to buy these earbuds'}
 ];
 const base = [5,11,16];
-RATE.forEach((r,k)=>{
-  add({id:base[k], page:2+k, type:'single', req:true, scale:true, zh:r.zh, en:r.en, opts:[0,1,2,3,4]});
-  add({id:base[k]+1, page:2+k, type:'single', req:true, scale:true, zh:r.zh, en:r.en, opts:[0,1,2,3,4]});
-  add({id:base[k]+2, page:2+k, type:'single', req:true, scale:true, zh:r.zh, en:r.en, opts:[0,1,2,3,4]});
+base.forEach((start,k)=>{
+  RATE.forEach((r,j)=>{
+    add({id:start+j, page:2+k, type:'single', req:true, scale:true,
+         zh:r.zh, en:r.en, opts:[0,1,2,3,4]});
+  });
 });
 add({id:8, page:2, type:'single', req:true,
   zh:'页面标价使用的货币是', en:'The currency used on this page is',
@@ -255,7 +256,7 @@ const CL = [
   [36,'如果太麻烦，我宁愿换个商品买','If it is too much trouble, I would rather buy something else',0]
 ];
 const PI = [
-  [37,'我愿意购买这款耳机','I would be willing to buy these earbuds',1],
+  [37,'整体来看，我愿意购买这款耳机','Overall, I would be willing to buy these earbuds',1],
   [38,'我大概率会把它加入购物车','I would probably add it to my cart',1],
   [39,'如果要买耳机，我会考虑这个商品','If I were buying earbuds, I would consider this product',1],
   [40,'我会先把它放进购物车，再慢慢考虑','I would add it to my cart and think about it later',0],
@@ -265,13 +266,13 @@ const PI = [
 MA.forEach(r=>add({id:r[0], page:5, type:'single', req:!!r[3], scale:true, zh:r[1], en:r[2], opts:[0,1,2,3,4]}));
 CL.forEach(r=>add({id:r[0], page:6, type:'single', req:!!r[3], scale:true, zh:r[1], en:r[2], opts:[0,1,2,3,4]}));
 PI.forEach(r=>add({id:r[0], page:7, type:'single', req:!!r[3], scale:true, zh:r[1], en:r[2], opts:[0,1,2,3,4]}));
-add({id:41, page:7, type:'text', req:false,
+add({id:41, page:7, type:'text', req:false, line:true,
   zh:'如果由您来定，最多愿意为它付多少钱？（元，填大致数即可，可跳过）',
   en:'If it were up to you, what is the most you would pay? (CNY, rough number, optional)'});
 
 /* 背景 */
-add({id:44, page:8, type:'single', req:true,
-  zh:'您的母国货币是（留学生填）', en:'Your home currency (international students)',
+add({id:44, page:8, type:'single', req:true, when:[2,['b']],
+  zh:'您的母国货币是（仅留学生作答）', en:'Your home currency (international students only)',
   opts:[['usd','美元 USD','USD'],['eur','欧元 EUR','EUR'],['rub','卢布 RUB','RUB'],['krw','韩元 KRW','KRW'],['jpy','日元 JPY','JPY'],['thb','泰铢 THB','THB'],['oth','其他','Other']]});
 add({id:45, page:8, type:'single', req:true, scale:true,
   zh:'您的英文（或中文）整体水平', en:'Your overall English (or Chinese) proficiency', opts:[0,1,2,3,4]});
@@ -388,7 +389,12 @@ function renderQ(q){
         <span class="dot"></span><span>${esc(Lg(zh,en||zh))}</span></div>`;
     }).join('') + `</div>`;
   } else if (q.type === 'text'){
-    body = `<textarea oninput="setVal(${q.id}, this.value)" placeholder="${Lg('可跳过','optional')}">${esc(val(q.id)||'')}</textarea>`;
+    if (q.line){
+      body = `<input type="text" inputmode="numeric" oninput="setVal(${q.id}, this.value)"
+                placeholder="${Lg('不填可跳过','optional')}" value="${esc(val(q.id)||'')}">`;
+    } else {
+      body = `<textarea oninput="setVal(${q.id}, this.value)" placeholder="${Lg('可跳过','optional')}">${esc(val(q.id)||'')}</textarea>`;
+    }
   }
   return `<div class="q">
     <div class="qt"><span class="no">${q.id}.</span>
@@ -399,6 +405,10 @@ function renderQ(q){
 
 function pageQuestions(p){
   return Object.values(Q).filter(q=>q.page===p).filter(q=>{
+    if (q.when){
+      const [wid, vals] = q.when;
+      if (!vals.includes(val(wid))) return false;
+    }
     if (!q.dep) return true;
     const picks = val(50) || [];
     return q.dep.some(d=>picks.includes(d));
