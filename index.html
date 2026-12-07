@@ -56,6 +56,12 @@
         padding:10px 11px;font:inherit;background:#fcfdff;resize:vertical;min-height:64px}
   textarea:focus,input:focus{outline:none;border-color:var(--brand);background:#fff}
   .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+  .prompt{background:#f2f7ff;border-left:3px solid var(--brand);border-radius:8px;
+          padding:11px 13px;margin:0 0 14px;font-size:13.5px;color:#2b3a52;line-height:1.6}
+  .recap{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 16px;background:#fcfdff}
+  .recap .rt{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .recap .rl{font-size:12.5px;color:#3c4657;padding:3px 0}
+  .recap .rl b{color:#b4550a;font-weight:600}
   footer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);
          padding:10px 14px;display:flex;gap:10px;align-items:center}
   footer .meta{font-size:12px;color:var(--muted);flex:1}
@@ -145,7 +151,7 @@ const T = {
     required:'Some questions are unanswered', optional:'optional',
     done:'Submitted', doneSub:'Thank you! This is a preview page and collects no data.',
     page:'Page {n} / {m}',
-    scale:['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'],
+    scale:['Strongly disagree','Disagree','Neutral','Somewhat agree','Strongly agree'],
     matrixHead:'Please answer based on the page you just saw',
     sOpen:'If the platform could change only one thing, what would you change?',
     notSure:'This page does not show the final price; you have to work it out'
@@ -178,10 +184,6 @@ const SCEN = [
 const Q = [];
 const add = o => { Q[o.id] = o; return o; };
 
-add({id:1, page:0, type:'single', req:true,
-  zh:'请选择语言', en:'Please choose your language',
-  opts:[['zh','中文'],['en','English']]});
-
 add({id:2, page:1, type:'single', req:true,
   zh:'您的身份是', en:'Your identity',
   opts:[
@@ -195,8 +197,8 @@ add({id:3, page:1, type:'single', req:true,
   opts:[['a','是','Yes'],['b','否','No']]});
 
 add({id:4, page:1, type:'single', req:true, scale:true,
-  zh:'这道题请选择“比较同意”，以确认您在认真作答。',
-  en:'For this item please choose “Somewhat agree” to confirm you are reading carefully.',
+  zh:'这道题请选择“比较同意”（第 4 个选项），以确认您在认真作答。',
+  en:'For this item please choose “Somewhat agree” (the 4th option) to confirm you are reading carefully.',
   opts:[0,1,2,3,4]});
 
 /* 三个情景：每个 3 项评分 + 检验 */
@@ -319,6 +321,18 @@ add({id:52, page:10, type:'multi', req:true,
 
 const PAGES = 11;
 
+/* 跨情景页的引导语：这几页问的是“三个页面整体”，不是某一页 */
+const PAGE_INTRO = {
+  5: { zh:'下面 8 题，请回想刚才看过的**三个商品页面整体的感受**，不是单看某一页。',
+       en:'The next 8 items are about your **overall impression of the three pages**, not any single one.' },
+  6: { zh:'接下来这 8 题，仍然是针对**刚才三个页面的整体**：算这些价格费不费劲、累不累。',
+       en:'The next 8 items are still about the **three pages overall**: how much effort they took.' },
+  7: { zh:'最后几题：如果现在要买这款耳机，**结合刚才三个页面的整体印象**，您会怎么选？',
+       en:'Finally: considering the **three pages overall**, how would you decide about buying these earbuds?' },
+  9: { zh:'下面几题关于平台本身，与刚才的商品页面无关。',
+       en:'The next items are about the platform itself, not the product pages.' }
+};
+
 /* ---------- 渲染 ---------- */
 function val(id){ return S.ans[id]; }
 function setVal(id, v){ S.ans[id] = v; }
@@ -397,7 +411,7 @@ function renderQ(q){
     }
   }
   return `<div class="q">
-    <div class="qt"><span class="no">${q.id}.</span>
+    <div class="qt"><span class="no">${q.id - 1}.</span>
       <span>${esc(Lg(q.zh,q.en))}${req}</span></div>
     ${body}
   </div>`;
@@ -434,6 +448,17 @@ function render(){
   }
   if (p >= 2 && p <= 4){
     html += renderScenario(p-2);
+  }
+  if (PAGE_INTRO[p]){
+    html += `<div class="prompt">${Lg(PAGE_INTRO[p].zh, PAGE_INTRO[p].en).replace(/\*\*/g,'')}</div>`;
+  }
+  if (p === 5){
+    html += `<div class="recap">
+      <div class="rt">${Lg('刚才三个页面的要点','What you just saw')}</div>
+      <div class="rl"><b>${Lg('页面一','Page 1')}</b>　直降 USD 40，${Lg('没写到手价，要自己算','no final price — you had to work it out')}</div>
+      <div class="rl"><b>${Lg('页面二','Page 2')}</b>　跨店满减，${Lg('直接写了券后到手 USD 180','final price USD 180 shown directly')}</div>
+      <div class="rl"><b>${Lg('页面三','Page 3')}</b>　定金＋多券，${Lg('到手 USD 180，并标明共省 USD 40','USD 180 shown, plus "you save USD 40"')}</div>
+    </div>`;
   }
   pageQuestions(p).forEach(q => { html += renderQ(q); });
   main.innerHTML = html;
